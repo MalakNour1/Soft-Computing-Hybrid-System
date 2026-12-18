@@ -3,19 +3,16 @@ import json
 import numpy as np
 
 from nn.layers import Dense
-from nn.activations import ReLU, Sigmoid, Tanh, Softmax
-from nn.losses import MSELoss, BinaryCrossEntropy, CategoricalCrossEntropy
-from nn.optimizers import SGD, Adam
-from nn.metrics import accuracy, precision, recall, f1_score, to_labels
+from nn.activations import ReLU, Sigmoid, Tanh
+from nn.losses import MSELoss
+from nn.optimizers import SGD
+from nn.metrics import accuracy, to_labels
 
 
 # Used by load() to rebuild objects from their saved names
-ACTIVATIONS = {cls.__name__: cls for cls in (ReLU, Sigmoid, Tanh, Softmax)}
-LOSSES = {
-    cls.__name__: cls
-    for cls in (MSELoss, BinaryCrossEntropy, CategoricalCrossEntropy)
-}
-OPTIMIZERS = {cls.__name__: cls for cls in (SGD, Adam)}
+ACTIVATIONS = {cls.__name__: cls for cls in (ReLU, Sigmoid, Tanh)}
+LOSSES = {cls.__name__: cls for cls in (MSELoss,)}
+OPTIMIZERS = {cls.__name__: cls for cls in (SGD,)}
 
 
 class NeuralNetwork:
@@ -29,7 +26,6 @@ class NeuralNetwork:
 
         # Filled by fit()
         self.val_history = []
-        self.best_epoch = None
         self.stopped_epoch = None
 
     def add(self, layer):
@@ -38,6 +34,7 @@ class NeuralNetwork:
     def set_loss(self, loss):
         self.loss = loss
 
+    # Forward propagation: each layer's output is the next layer's input
     def forward(self, X):
 
         output = X
@@ -47,6 +44,7 @@ class NeuralNetwork:
 
         return output
 
+    # Backpropagation: the error is propagated from the output layer backwards
     def backward(self, y_true, y_pred):
 
         grad = self.loss.backward()
@@ -54,32 +52,14 @@ class NeuralNetwork:
         for layer in reversed(self.layers):
             grad = layer.backward(grad)
 
-    # Update weights and biases
+    # Update weights and biases (all gradients are computed BEFORE this step,
+    # so every delta used the old weights)
     def update(self):
 
         for layer in self.layers:
 
             if isinstance(layer, Dense):
                 self.optimizer.update(layer)
-
-    def get_weights(self):
-
-        return [
-            (layer.weights.copy(), layer.biases.copy())
-            for layer in self.layers
-            if isinstance(layer, Dense)
-        ]
-
-    def set_weights(self, weights):
-
-        dense_layers = [l for l in self.layers if isinstance(l, Dense)]
-
-        if len(weights) != len(dense_layers):
-            raise ValueError("Number of weight sets does not match number of Dense layers.")
-
-        for layer, (w, b) in zip(dense_layers, weights):
-            layer.weights = w.copy()
-            layer.biases = b.copy()
 
     # Training
     def fit(
@@ -91,9 +71,17 @@ class NeuralNetwork:
         batch_size=None,
         shuffle=True,
         validation_data=None,
-        early_stopping=None,
+        target_error=None,
         verbose=True
     ):
+        """Train the network.
+
+        batch_size=1     -> stochastic backpropagation (update after each example)
+        batch_size=None  -> one update per epoch using all examples
+        target_error     -> stop when the average training loss is <= this value
+                            ("until an acceptable error is reached")
+        validation_data  -> (X_val, y_val); its loss is only reported, no weights change
+        """
 
         if self.loss is None:
             raise ValueError("Please set a loss function first.")
@@ -121,9 +109,6 @@ class NeuralNetwork:
         if batch_size <= 0:
             raise ValueError("batch_size must be positive.")
 
-        if early_stopping is not None and validation_data is None:
-            raise ValueError("early_stopping needs validation_data.")
-
         if validation_data is not None:
             X_val, y_val = validation_data
             X_val = np.asarray(X_val, dtype=float)
@@ -136,12 +121,8 @@ class NeuralNetwork:
         if self.optimizer is None:
             self.optimizer = SGD(learning_rate)
 
-        if early_stopping is not None:
-            early_stopping.reset()
-
         history = []
         self.val_history = []
-        self.best_epoch = None
         self.stopped_epoch = None
 
         for epoch in range(epochs):
@@ -164,23 +145,21 @@ class NeuralNetwork:
                 X_batch = X[batch_indices]
                 y_batch = y[batch_indices]
 
-                # Forward
+                # Forward propagation
                 y_pred = self.forward(X_batch)
 
                 # Calculate loss
-                batch_loss = self.loss.forward(
-                    y_batch,
-                    y_pred
-                )
+                batch_loss = self.loss.forward(y_batch, y_pred)
 
-                # Backward
+                # Backpropagation
                 self.backward(y_batch, y_pred)
 
-                # Update using selected optimizer
+                # Update the weights
                 self.update()
 
                 epoch_loss += batch_loss * len(X_batch)
 
+            # Average loss of the epoch
             epoch_loss /= n_samples
 
             history.append(epoch_loss)
@@ -193,37 +172,25 @@ class NeuralNetwork:
                 self.val_history.append(val_loss)
 
             if verbose and (epoch + 1) % 100 == 0:
-                message = (
-                    f"Epoch {epoch + 1}/{epochs} "
-                    f"- Loss: {epoch_loss:.6f}"
-                )
+                message = f"Epoch {epoch + 1}/{epochs} - Loss: {epoch_loss:.6f}"
 
                 if val_loss is not None:
                     message += f" - Val Loss: {val_loss:.6f}"
 
                 print(message)
 
-            # Early stopping check
-            if early_stopping is not None:
+            # Stop when an acceptable error is reached
+            if target_error is not None and epoch_loss <= target_error:
 
-                should_stop = early_stopping.update(val_loss, epoch, self)
+                self.stopped_epoch = epoch + 1
 
-                if should_stop:
+                if verbose:
+                    print(
+                        f"Target error reached at epoch {self.stopped_epoch} "
+                        f"(loss: {epoch_loss:.6f})"
+                    )
 
-                    self.stopped_epoch = epoch + 1
-                    self.best_epoch = early_stopping.best_epoch + 1
-
-                    if early_stopping.restore_best_weights:
-                        self.set_weights(early_stopping.best_weights)
-
-                    if verbose:
-                        print(
-                            f"Early stopping at epoch {self.stopped_epoch} "
-                            f"(best epoch: {self.best_epoch}, "
-                            f"best val loss: {early_stopping.best_loss:.6f})"
-                        )
-
-                    break
+                break
 
         return history
 
@@ -234,7 +201,7 @@ class NeuralNetwork:
 
         return self.forward(X)
 
-    # Predicted class labels (binary: threshold, multi-class: argmax)
+    # Predicted class labels (binary: threshold, multi-class: largest output)
     def predict_classes(self, X, threshold=0.5):
 
         output = self.predict(X)
@@ -244,7 +211,7 @@ class NeuralNetwork:
 
         return (output.ravel() >= threshold).astype(int)
 
-    # Evaluation (loss)
+    # Evaluation (average loss)
     def evaluate(self, X, y):
 
         if self.loss is None:
@@ -256,18 +223,13 @@ class NeuralNetwork:
 
         return self.loss.forward(y, predictions)
 
-    # Evaluation (classification metrics)
-    def evaluate_metrics(self, X, y, threshold=0.5, average="auto"):
+    # Evaluation (classification accuracy)
+    def evaluate_metrics(self, X, y, threshold=0.5):
 
         y_true = to_labels(y)
         y_pred = self.predict_classes(X, threshold)
 
-        return {
-            "accuracy": accuracy(y_true, y_pred),
-            "precision": precision(y_true, y_pred, average),
-            "recall": recall(y_true, y_pred, average),
-            "f1": f1_score(y_true, y_pred, average),
-        }
+        return {"accuracy": accuracy(y_true, y_pred)}
 
     # Save architecture + weights + biases in one file
     def save(self, path):
@@ -304,7 +266,6 @@ class NeuralNetwork:
         with open(path, "wb") as f:
             np.savez(f, architecture=np.array(json.dumps(config)), **arrays)
 
-    
     @classmethod
     def load(cls, path):
 

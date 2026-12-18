@@ -50,39 +50,3 @@ class Tanh:
     def backward(self, grad_output):
         grad_input = grad_output * (1 - self.output ** 2)
         return grad_input
-
-
-class Softmax:
-
-    def __init__(self):
-        self.output = None
-
-    def forward(self, X):
-
-        # Numerical stability
-        X = X - np.max(X, axis=1, keepdims=True)
-
-        exp_values = np.exp(X)
-
-        self.output = exp_values / np.sum(
-            exp_values,
-            axis=1,
-            keepdims=True
-        )
-
-        return self.output
-
-    def backward(self, grad_output):
-
-        # Jacobian-vector product
-        dot_product = np.sum(
-            grad_output * self.output,
-            axis=1,
-            keepdims=True
-        )
-
-        grad_input = self.output * (
-            grad_output - dot_product
-        )
-
-        return grad_input

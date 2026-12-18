@@ -1,77 +1,28 @@
-
 import numpy as np
 
 
 class MSELoss:
+    """Lab loss: E = 1/2 * sum_k (a_k - y_k)^2, averaged over the samples in the batch.
+
+    Its derivative with respect to the output a_k is simply (a_k - y_k),
+    which is the (a - y) term in the lab's delta of the output layer.
+    """
 
     def forward(self, y_true, y_pred):
 
         self.y_true = y_true
         self.y_pred = y_pred
 
-        loss = np.mean((y_true - y_pred) ** 2)
+        n_samples = y_pred.shape[0]
+
+        loss = 0.5 * np.sum((y_pred - y_true) ** 2) / n_samples
 
         return loss
 
     def backward(self):
 
-        n = self.y_pred.size
+        n_samples = self.y_pred.shape[0]
 
-        grad = 2 * (self.y_pred - self.y_true) / n
-
-        return grad
-
-
-class BinaryCrossEntropy:
-
-    def forward(self, y_true, y_pred):
-
-        self.y_true = y_true
-
-        # Avoid log(0)
-        self.y_pred = np.clip(y_pred, 1e-12, 1 - 1e-12)
-
-        loss = -np.mean(
-            y_true * np.log(self.y_pred)
-            + (1 - y_true) * np.log(1 - self.y_pred)
-        )
-
-        return loss
-
-    def backward(self):
-
-        n = self.y_pred.size
-
-        grad = (
-            -self.y_true / self.y_pred
-            + (1 - self.y_true) / (1 - self.y_pred)
-        ) / n
-
-        return grad
-
-
-class CategoricalCrossEntropy:
-
-    def forward(self, y_true, y_pred):
-
-        self.y_true = y_true
-
-        # Avoid log(0)
-        self.y_pred = np.clip(y_pred, 1e-12, 1.0)
-
-        loss = -np.mean(
-            np.sum(
-                y_true * np.log(self.y_pred),
-                axis=1
-            )
-        )
-
-        return loss
-
-    def backward(self):
-
-        n = self.y_pred.shape[0]
-
-        grad = -self.y_true / self.y_pred / n
+        grad = (self.y_pred - self.y_true) / n_samples
 
         return grad

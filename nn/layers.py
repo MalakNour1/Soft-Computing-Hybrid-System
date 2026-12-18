@@ -7,12 +7,10 @@ class Dense:
         self.input_size = input_size
         self.output_size = output_size
 
-        # Initialize weights using Xavier initialization
-        limit = np.sqrt(6 / (input_size + output_size))
-
+        # Initialize weights randomly (small values)
         self.weights = np.random.uniform(
-            -limit,
-            limit,
+            -1,
+            1,
             (input_size, output_size)
         )
 

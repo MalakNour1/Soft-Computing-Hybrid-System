@@ -1,13 +1,12 @@
-"""End-to-end demo: split -> scale -> train (Adam + early stopping) -> metrics -> save -> load."""
+"""End-to-end demo: split -> scale -> train (SGD) -> evaluate -> save -> load."""
 
 import numpy as np
 
 from nn.network import NeuralNetwork
 from nn.layers import Dense
-from nn.activations import ReLU, Sigmoid
-from nn.losses import BinaryCrossEntropy
-from nn.optimizers import Adam
-from nn.early_stopping import EarlyStopping
+from nn.activations import Sigmoid
+from nn.losses import MSELoss
+from nn.optimizers import SGD
 from nn.preprocessing import train_val_test_split, StandardScaler
 
 
@@ -33,24 +32,24 @@ X_val = scaler.transform(X_val)
 X_test = scaler.transform(X_test)
 
 # 3. Build + train
-model = NeuralNetwork(optimizer=Adam(learning_rate=0.01))
+model = NeuralNetwork(optimizer=SGD(learning_rate=0.1))
 model.add(Dense(4, 8))
-model.add(ReLU())
+model.add(Sigmoid())
 model.add(Dense(8, 1))
 model.add(Sigmoid())
-model.set_loss(BinaryCrossEntropy())
+model.set_loss(MSELoss())
 
 model.fit(
     X_train, y_train,
     epochs=500,
     batch_size=16,
     validation_data=(X_val, y_val),
-    early_stopping=EarlyStopping(patience=20)
+    target_error=0.001
 )
 
 # 4. Evaluate
-print("\nTest loss   :", model.evaluate(X_test, y_test))
-print("Test metrics:", model.evaluate_metrics(X_test, y_test))
+print("\nTest loss    :", model.evaluate(X_test, y_test))
+print("Test accuracy:", model.evaluate_metrics(X_test, y_test)["accuracy"])
 
 # 5. Save and load
 model.save("demo_model.npz")

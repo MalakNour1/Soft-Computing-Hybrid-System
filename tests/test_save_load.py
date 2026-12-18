@@ -5,9 +5,9 @@ import numpy as np
 
 from nn.network import NeuralNetwork
 from nn.layers import Dense
-from nn.activations import ReLU, Tanh, Softmax, Sigmoid
-from nn.losses import CategoricalCrossEntropy, BinaryCrossEntropy
-from nn.optimizers import Adam, SGD
+from nn.activations import ReLU, Tanh, Sigmoid
+from nn.losses import MSELoss
+from nn.optimizers import SGD
 
 
 def build_trained_model(optimizer):
@@ -15,7 +15,7 @@ def build_trained_model(optimizer):
     np.random.seed(1)
 
     X = np.random.randn(30, 3)
-    y = np.eye(3)[np.random.randint(0, 3, 30)]
+    y = np.random.randint(0, 2, (30, 1)).astype(float)
 
     model = NeuralNetwork(optimizer=optimizer)
 
@@ -23,10 +23,10 @@ def build_trained_model(optimizer):
     model.add(ReLU())
     model.add(Dense(5, 4))
     model.add(Tanh())
-    model.add(Dense(4, 3))
-    model.add(Softmax())
+    model.add(Dense(4, 1))
+    model.add(Sigmoid())
 
-    model.set_loss(CategoricalCrossEntropy())
+    model.set_loss(MSELoss())
 
     model.fit(X, y, epochs=20, batch_size=10, verbose=False)
 
@@ -35,7 +35,7 @@ def build_trained_model(optimizer):
 
 def test_save_load_gives_identical_predictions():
 
-    model, X, _ = build_trained_model(Adam(learning_rate=0.01))
+    model, X, _ = build_trained_model(SGD(learning_rate=0.1))
 
     with tempfile.TemporaryDirectory() as folder:
 
@@ -72,7 +72,7 @@ def test_architecture_is_restored():
 
 def test_loss_and_optimizer_are_restored():
 
-    model, _, _ = build_trained_model(Adam(learning_rate=0.007, beta1=0.8))
+    model, _, _ = build_trained_model(SGD(learning_rate=0.007))
 
     with tempfile.TemporaryDirectory() as folder:
 
@@ -81,10 +81,9 @@ def test_loss_and_optimizer_are_restored():
         model.save(path)
         loaded = NeuralNetwork.load(path)
 
-    assert isinstance(loaded.loss, CategoricalCrossEntropy)
-    assert isinstance(loaded.optimizer, Adam)
+    assert isinstance(loaded.loss, MSELoss)
+    assert isinstance(loaded.optimizer, SGD)
     assert loaded.optimizer.learning_rate == 0.007
-    assert loaded.optimizer.beta1 == 0.8
 
 
 def test_loaded_model_can_keep_training():

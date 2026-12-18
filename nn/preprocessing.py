@@ -10,7 +10,16 @@ def train_val_test_split(
     seed=None,
     stratify=False
 ):
-    
+    """Split the data into training, validation and test sets.
+
+    training   : used to learn the weights (forward + backpropagation)
+    validation : used to tune hyperparameters (e.g. number of hidden units)
+    test       : used only at the end to measure the final error
+
+    stratify=True keeps the same class ratio in the three sets
+    (useful when one class is much rarer than the other).
+    """
+
     X = np.asarray(X)
     y = np.asarray(y)
 
@@ -31,6 +40,7 @@ def train_val_test_split(
 
         train_idx, val_idx, test_idx = [], [], []
 
+        # Split every class separately, then merge the parts
         for cls in np.unique(labels):
             cls_idx = np.where(labels == cls)[0]
 
@@ -48,6 +58,7 @@ def train_val_test_split(
         val_idx = np.array(val_idx, dtype=int)
         test_idx = np.array(test_idx, dtype=int)
 
+        # Mix the classes again so the rows are not ordered by class
         if shuffle:
             train_idx = rng.permutation(train_idx)
             val_idx = rng.permutation(val_idx)
@@ -73,7 +84,11 @@ def train_val_test_split(
 
 
 class StandardScaler:
-    """Standardization: (x - mean) / std for every feature (column)."""
+    """Standardization: (x - mean) / std for every feature (column).
+
+    fit() must use the TRAINING set only; the same mean/std are then
+    applied to the validation and test sets.
+    """
 
     def __init__(self):
         self.mean = None
@@ -100,58 +115,3 @@ class StandardScaler:
 
     def fit_transform(self, X):
         return self.fit(X).transform(X)
-
-    def inverse_transform(self, X):
-        if self.mean is None:
-            raise ValueError("Call fit() before inverse_transform().")
-
-        return np.asarray(X, dtype=float) * self.std + self.mean
-
-
-class MinMaxScaler:
-    """Normalization: scales every feature to [0, 1]."""
-
-    def __init__(self):
-        self.min = None
-        self.range = None
-
-    def fit(self, X):
-        X = np.asarray(X, dtype=float)
-
-        self.min = X.min(axis=0)
-        self.range = X.max(axis=0) - self.min
-
-        # Constant columns have range = 0, avoid dividing by zero
-        self.range[self.range == 0] = 1.0
-
-        return self
-
-    def transform(self, X):
-        if self.min is None:
-            raise ValueError("Call fit() before transform().")
-
-        X = np.asarray(X, dtype=float)
-
-        return (X - self.min) / self.range
-
-    def fit_transform(self, X):
-        return self.fit(X).transform(X)
-
-    def inverse_transform(self, X):
-        if self.min is None:
-            raise ValueError("Call fit() before inverse_transform().")
-
-        return np.asarray(X, dtype=float) * self.range + self.min
-
-
-def one_hot(y, num_classes=None):
-    """Convert class labels [0, 2, 1] into one-hot rows (for Softmax + CategoricalCrossEntropy)."""
-    y = np.asarray(y).astype(int).ravel()
-
-    if num_classes is None:
-        num_classes = int(y.max()) + 1
-
-    encoded = np.zeros((len(y), num_classes))
-    encoded[np.arange(len(y)), y] = 1.0
-
-    return encoded

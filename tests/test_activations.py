@@ -1,7 +1,7 @@
 
 import numpy as np
 
-from nn.activations import ReLU, Sigmoid, Tanh, Softmax
+from nn.activations import ReLU, Sigmoid, Tanh
 
 
 X = np.array([
@@ -48,31 +48,10 @@ print("Gradient:")
 print(tanh_grad)
 
 
-# Test Softmax
-softmax = Softmax()
-
-softmax_output = softmax.forward(X)
-softmax_grad = softmax.backward(grad_output)
-
-print("\nSoftmax:")
-print(softmax_output)
-
-print("Row sums:")
-print(np.sum(softmax_output, axis=1))
-
-print("Gradient:")
-print(softmax_grad)
-
-
 # Basic assertions
 assert relu_output.shape == X.shape
 assert sigmoid_output.shape == X.shape
 assert tanh_output.shape == X.shape
-assert softmax_output.shape == X.shape
 
-assert np.all(softmax_output >= 0)
-assert np.allclose(
-    np.sum(softmax_output, axis=1), 1
-)
 
 print("\nAll tests passed!")
