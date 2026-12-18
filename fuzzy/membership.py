@@ -37,6 +37,14 @@ vars_sets = {
         "no":  [0, 0, 0.2, 0.5],
         "yes": [0.5, 0.8, 1, 1],
     },
+    "product": {
+        "basic": [0, 0, 1, 2],
+        "premium": [1, 2, 5, 5],
+    },
+    "married": {
+        "no": [0, 0, 0.2, 0.5],
+        "yes": [0.5, 0.8, 1, 1],
+    },
     # Output
     "interest": {
         "low":    [0, 0, 20, 40],
@@ -52,6 +60,8 @@ x_ranges = {
     "satisfaction": np.arange(1, 5.01, 0.05),
     "trips":        np.arange(-1.5, 11.0 + 0.001, 0.05),
     "passport":     np.arange(0, 1.001, 0.01),
+    "product": np.arange(0, 5.001, 0.05),
+    "married": np.arange(0, 1.001, 0.01),
     "interest":     np.arange(0, 100.1, 0.5),
 }
 

@@ -1,28 +1,25 @@
 import numpy as np
 import skfuzzy as fuzz
-from membership import vars_sets, x_ranges, get_membership, fuzzify
+from fuzzy.membership import vars_sets, x_ranges, get_membership, fuzzify
 
 rules = [
-    # high interest
-    ([("passport", "yes"), ("income", "high")],                         "high"),
-    ([("passport", "yes"), ("trips", "frequent")],                      "high"),
-    ([("satisfaction", "high"), ("followups", "many")],                 "high"),
-    ([("income", "high"), ("satisfaction", "high")],                    "high"),
-    ([("age", "young"), ("passport", "yes"), ("trips", "regular")],     "high"),
-
-    # medium interest
-    ([("income", "medium"), ("followups", "moderate")],                 "medium"),
-    ([("satisfaction", "medium"), ("trips", "regular")],                "medium"),
-    ([("passport", "yes"), ("satisfaction", "medium")],                 "medium"),
-    ([("age", "middle"), ("income", "medium")],                         "medium"),
-    ([("followups", "many"), ("satisfaction", "low")],                  "medium"),
-
-    # low interest
-    ([("passport", "no"), ("income", "low")],                           "low"),
-    ([("satisfaction", "low"), ("followups", "few")],                   "low"),
-    ([("passport", "no"), ("trips", "rare")],                           "low"),
-    ([("income", "low"), ("satisfaction", "low")],                      "low"),
-    ([("age", "senior"), ("passport", "no")],                           "low"),
+    # high
+    ([("passport", "yes"), ("product", "basic")],   "high"),
+    ([("passport", "yes"), ("age", "young")],       "high"),
+    ([("product", "basic"), ("married", "no")],     "high"),
+    ([("passport", "yes"), ("followups", "many")],  "high"),
+    ([("age", "young"), ("married", "no")],         "high"),
+    # medium
+    ([("passport", "yes"), ("product", "premium")], "medium"),
+    ([("passport", "no"), ("product", "basic")],    "medium"),
+    ([("followups", "moderate"), ("income", "medium")], "medium"),
+    ([("age", "middle"), ("income", "low")],        "medium"),
+    # low
+    ([("passport", "no"), ("product", "premium")],  "low"),
+    ([("age", "senior"), ("married", "yes")],       "low"),
+    ([("income", "high"), ("product", "premium")],  "low"),
+    ([("followups", "few"), ("passport", "no")],    "low"),
+    ([("married", "yes"), ("passport", "no")],      "low"),
 ]
 
 
@@ -58,9 +55,9 @@ def fuzzy_features(df):
         "income": "MonthlyIncome",
         "age": "Age",
         "followups": "NumberOfFollowups",
-        "satisfaction": "PitchSatisfactionScore",
-        "trips": "NumberOfTrips",
         "passport": "Passport",
+        "product": "ProductPitched",
+        "married": "IsMarried",
     }
     out = []
     for _, row in df.iterrows():
