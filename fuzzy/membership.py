@@ -4,33 +4,33 @@ import skfuzzy as fuzz
 vars_sets = {
 
     "income": {
-        "low":    [0, 0, 18000, 22000],
-        "medium": [19000, 22000, 25000, 28000],
-        "high":   [25000, 28000, 100000, 100000],
+        "low":    [-5.0, -5.0, -0.7, -0.2],
+        "medium": [-0.7, -0.2,  0.3,  0.8],
+        "high":   [ 0.3,  0.8, 15.0, 15.0],
     },
 
     "age": {
-        "young":  [18, 18, 30, 38],
-        "middle": [30, 38, 45, 52],
-        "senior": [45, 52, 65, 65],
+        "young":  [-2.5, -2.5, -0.8, -0.3],
+        "middle": [-0.8, -0.3,  0.3,  0.8],
+        "senior": [ 0.3,  0.8,  3.0,  3.0],
     },
 
     "followups": {
-        "few":      [0, 0, 2, 3],
+        "few":      [1, 1, 2, 3],
         "moderate": [2, 3, 4, 5],
         "many":     [4, 5, 6, 6],
     },
 
     "satisfaction": {
-        "low":    [0, 0, 2, 3],
+        "low":    [1, 1, 2, 3],
         "medium": [2, 3, 4],
         "high":   [3, 4, 5, 5],
     },
 
     "trips": {
-        "rare":     [0, 0, 2, 3],
-        "regular":  [2, 3, 4, 6],
-        "frequent": [4, 6, 25, 25],
+        "rare":     [-1.5, -1.5, -0.7, -0.1],
+        "regular":  [-0.7, -0.1,  0.4,  1.0],
+        "frequent": [ 0.4,  1.0, 11.0, 11.0],
     },
 
     "passport": {
@@ -46,11 +46,11 @@ vars_sets = {
 }
 
 x_ranges = {
-    "income":       np.arange(0, 100001, 100),
-    "age":          np.arange(18, 66, 1),
-    "followups":    np.arange(0, 6.01, 0.1),
-    "satisfaction": np.arange(0, 5.01, 0.1),
-    "trips":        np.arange(0, 25.01, 0.1),
+    "income":       np.arange(-5.0, 15.0 + 0.001, 0.05),
+    "age":          np.arange(-2.5, 3.0 + 0.001, 0.05),
+    "followups":    np.arange(1, 6.01, 0.05),
+    "satisfaction": np.arange(1, 5.01, 0.05),
+    "trips":        np.arange(-1.5, 11.0 + 0.001, 0.05),
     "passport":     np.arange(0, 1.001, 0.01),
     "interest":     np.arange(0, 100.1, 0.5),
 }
@@ -73,4 +73,4 @@ def fuzzify(vars):
     return memberships
 
 if __name__ == "__main__":
-    print(fuzzify({"income": 24000, "age": 35, "followups": 4,"satisfaction": 4, "trips": 3, "passport": 1}))
+    print(fuzzify({"income": -0.2, "age": 0.0, "followups": 4, "satisfaction": 4, "trips": -0.1, "passport": 1}))
