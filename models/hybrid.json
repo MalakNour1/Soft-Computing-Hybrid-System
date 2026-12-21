@@ -4,5 +4,5 @@
   "learning_rate": 0.1,
   "epochs": 600,
   "batch_size": 32,
-  "threshold": 0.30000000000000004
+  "threshold": 0.49000000000000005
 }

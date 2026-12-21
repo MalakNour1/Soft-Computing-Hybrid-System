@@ -12,9 +12,12 @@ from nn.metrics import accuracy, precision, recall, f1_score
 
 
 class HybridNeuroFuzzy:
-    """Sequential hybrid: the 4 fuzzy outputs are added as extra inputs to the NN.
+    """
+    Sequential hybrid: the 3 fuzzy membership features
+    are added as extra inputs to the NN.
 
-    use_fuzzy=False -> plain NN baseline (same code, fuzzy columns ignored)
+    use_fuzzy=False -> plain NN baseline.
+    use_fuzzy=True  -> NN + 3 fuzzy membership features.
     """
 
     def __init__(self, use_fuzzy=True, hidden=32, learning_rate=0.05, epochs=600, batch_size=32):
@@ -29,8 +32,12 @@ class HybridNeuroFuzzy:
         self.val_history = []
 
     def _split(self, df):
-        """DataFrame -> (X, y). Drops the target, and the fuzzy columns for the baseline."""
-        drop = ["ProdTaken"] + ([] if self.use_fuzzy else FUZZY_COLUMNS)
+        drop = ["ProdTaken"]
+        if self.use_fuzzy:
+            drop += ["Fuzzy_Score"]
+        else:
+            drop += FUZZY_COLUMNS
+
         X = df.drop(columns=drop).to_numpy(float)
         y = df["ProdTaken"].to_numpy(int).reshape(-1, 1)
         return X, y
