@@ -68,5 +68,6 @@ def fuzzy_features(df):
 
 
 if __name__ == "__main__":
-    score, strengths = fuzzy_system({"income": 24000, "age": 35, "followups": 4,"satisfaction": 4, "trips": 3, "passport": 1})
-    print("score:", round(score, 2), strengths)
+    score, strengths = fuzzy_system({ "income": 0.0,"age": 0.0,"followups": 4,"passport": 1,"product": 1,"married": 0})
+    print("score:", round(score, 2))
+    print("strengths:", strengths)

@@ -1,0 +1,7 @@
+Variable,Samples,Covered Samples,Uncovered Samples,Coverage %
+income,3322,3322,0,100.0
+age,3322,3322,0,100.0
+followups,3322,3322,0,100.0
+passport,3322,3322,0,100.0
+product,3322,3322,0,100.0
+married,3322,3322,0,100.0
